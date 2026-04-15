@@ -1,0 +1,49 @@
+# Image Repository
+apiVersion: image.toolkit.fluxcd.io/v1beta1
+kind: ImageRepository
+metadata:
+  name: <service-name>
+spec:
+  image: europe-west3-docker.pkg.dev/${project_id}/<service-name>/<service-name>
+  interval: 5m0s
+---
+# Image Policy
+apiVersion: image.toolkit.fluxcd.io/v1beta1
+kind: ImagePolicy
+metadata:
+  name: <service-name>
+spec:
+  imageRepositoryRef:
+    name: <service-name>
+  filterTags:
+    pattern: '^${cluster_environment}.[a-fA-F0-9]+-(?P<rn>[0-9]+)'
+    extract: '$rn'
+  policy:
+    numerical:
+      order: asc
+---
+# Image Update Automation
+apiVersion: image.toolkit.fluxcd.io/v1beta1
+kind: ImageUpdateAutomation
+metadata:
+  name: <service-name>
+spec:
+  interval: 1m0s
+  sourceRef:
+    kind: GitRepository
+    name: flux-system
+    namespace: flux-system
+  git:
+    checkout:
+      ref:
+        branch: main
+    commit:
+      author:
+        email: fluxcdbot@users.noreply.github.com
+        name: fluxcdbot
+      messageTemplate: "[fluxcdbot] Image in cluster ${cluster_environment}/${cluster_region} updated to {{range .Updated.Images}}{{println .}}{{end}}"
+    push:
+      branch: ${cluster_environment}
+  update:
+    path: ./apps/${cluster_environment}/${cluster_region}/<service-name>
+    strategy: Setters

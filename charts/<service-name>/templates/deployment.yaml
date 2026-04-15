@@ -1,0 +1,70 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "<service-name>.fullname" . }}
+  labels:
+    {{- include "<service-name>.labels" . | nindent 4 }}
+    tags.datadoghq.com/env: "{{ .Values.environment }}"
+    tags.datadoghq.com/service: "{{ include "<service-name>.name" . }}"
+    tags.datadoghq.com/version: "{{ .Values.image.tag }}"
+spec:
+  minReadySeconds: 30
+  progressDeadlineSeconds: 600
+  revisionHistoryLimit: 10
+  strategy:
+    rollingUpdate:
+      maxSurge: 2
+      maxUnavailable: 0
+    type: RollingUpdate
+  replicas: {{ .Values.replicaCount }}
+  selector:
+    matchLabels:
+      {{- include "<service-name>.selectorLabels" . | nindent 6 }}
+  template:
+    metadata:
+      annotations:
+        {{- include "<service-name>.podAnnotations" . | nindent 8 }}
+        ad.datadoghq.com/{{ include "t<service-name>.fullname" . }}.logs: '[{"source": "python", "service": "{{ include "<service-name>.fullname" . }}"}]'
+      labels:
+        {{- include "<service-name>.selectorLabels" . | nindent 8 }}
+        tags.datadoghq.com/env: "{{ .Values.environment }}"
+        tags.datadoghq.com/service: "{{ include "<service-name>.name" . }}"
+        tags.datadoghq.com/version: "{{ .Values.image.tag }}"
+    spec:
+      serviceAccountName: {{ include "<service-name>.serviceAccountName" . }}
+      securityContext:
+        {{- toYaml .Values.podSecurityContext | nindent 8 }}
+      containers:
+        - name: {{ .Chart.Name }}
+          securityContext:
+            {{- toYaml .Values.securityContext | nindent 12 }}
+          image: "{{ .Values.image.repository }}:{{ .Values.image.tag | default .Chart.AppVersion }}"
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          env:
+            {{- toYaml .Values.env | nindent 12 }}
+          ports:
+            {{- range .Values.service.ports }}
+            - name: {{ .name }}
+              containerPort: {{ .port }}
+              protocol: {{ .protocol }}
+            {{- end }}
+          resources:
+            {{- toYaml .Values.resources | nindent 12 }}
+          terminationMessagePath: /dev/termination-log
+          terminationMessagePolicy: File
+      dnsPolicy: ClusterFirst
+      restartPolicy: Always
+      schedulerName: default-scheduler
+      terminationGracePeriodSeconds: 30
+      {{- with .Values.nodeSelector }}
+      nodeSelector:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with .Values.affinity }}
+      affinity:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with .Values.tolerations }}
+      tolerations:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}

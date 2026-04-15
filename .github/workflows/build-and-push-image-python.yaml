@@ -1,0 +1,97 @@
+name: Build and Push Image
+
+on:
+  push:
+    branches:
+      - development
+      - staging
+      - production
+    paths-ignore:
+      - 'charts/**'
+
+  pull_request:
+    types:
+      - labeled
+
+env:
+  image_name: <service-name>
+
+jobs:
+
+  build-and-push-to-development:
+    if: github.event.label.name == 'deploy-to-dev' || ( github.event_name == 'push' && github.ref_name == 'main' || github.ref_name == 'development')
+
+    runs-on: self-hosted
+
+    permissions:
+      id-token: 'write'
+      contents: 'read'
+
+    steps:
+      - 
+        uses: actions/checkout@v3
+
+      -
+        uses: ZAGENO/infra-shared-workflows/build-and-push-image@main
+        with:
+          build_context: .
+          dockerfile_path: ./Dockerfile
+          environment: development
+          gar_host: us-west1-docker.pkg.dev
+          gar_project: prj-dev-pygeno-ca7b
+          gar_repository: ${{ env.image_name }}
+          gcp_workload_identity_provider: ${{ secrets.GCP_WORKLOAD_IDENTITY_PROVIDER }}
+          gcp_service_account: ${{ secrets.GCP_SERVICE_ACCOUNT }}
+          image_name: ${{ env.image_name }}
+
+  build-and-push-to-staging:
+    if: github.event.label.name == 'deploy-to-stg' || ( github.event_name == 'push' && github.ref_name == 'staging')
+
+    runs-on: self-hosted
+
+    permissions:
+      id-token: 'write'
+      contents: 'read'
+
+    steps:
+      - 
+        uses: actions/checkout@v3
+
+      -
+        uses: ZAGENO/infra-shared-workflows/build-and-push-image@main
+        with:
+          build_context: .
+          dockerfile_path: ./Dockerfile
+          environment: staging
+          gar_host: us-west1-docker.pkg.dev
+          gar_project: prj-stg-pygeno-2be4
+          gar_repository: ${{ env.image_name }}
+          gcp_workload_identity_provider: ${{ secrets.GCP_WORKLOAD_IDENTITY_PROVIDER }}
+          gcp_service_account: ${{ secrets.GCP_SERVICE_ACCOUNT }}
+          image_name: ${{ env.image_name }}
+
+  build-and-push-to-prod:
+    if: github.event_name == 'push' && github.ref_name == 'production'
+
+    runs-on: self-hosted
+
+    permissions:
+      id-token: 'write'
+      contents: 'read'
+
+    steps:
+      - 
+        uses: actions/checkout@v3
+
+      -
+        uses: ZAGENO/infra-shared-workflows/build-and-push-image@main
+        with:
+          build_context: .
+          dockerfile_path: ./Dockerfile
+          environment: production
+          gar_host: us-west1-docker.pkg.dev
+          gar_project: prj-prod-pygeno-cd81
+          gar_repository: ${{ env.image_name }}
+          gcp_workload_identity_provider: ${{ secrets.GCP_WORKLOAD_IDENTITY_PROVIDER }}
+          gcp_service_account: ${{ secrets.GCP_SERVICE_ACCOUNT }}
+          image_name: ${{ env.image_name }}

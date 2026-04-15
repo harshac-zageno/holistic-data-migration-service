@@ -1,0 +1,10 @@
+{{- if eq .Values.gcp.legacy false }}
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: location-specific
+  labels:
+    {{- include "<service-name>.labels" . | nindent 4 }}
+data:
+  SITE_COUNTRY: {{ .Values.site_country }}
+{{- end }}

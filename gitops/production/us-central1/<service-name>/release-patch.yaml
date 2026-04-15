@@ -1,0 +1,9 @@
+apiVersion: helm.toolkit.fluxcd.io/v2beta1
+kind: HelmRelease
+metadata:
+  name: <service-name>
+spec:
+  values:
+    image:
+      repository: europe-west3-docker.pkg.dev/prj-prod-pygeno-cd81/<service-name>/<service-name> # {"$imagepolicy": "<service-name>:<service-name>:name"}
+      tag: <image-tag> # {"$imagepolicy": "<service-name>:<service-name>:tag"}

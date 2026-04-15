@@ -1,0 +1,94 @@
+# Default values for <service-name>.
+# This is a YAML-formatted file.
+# Declare variables to be passed into your templates.
+
+replicaCount: 1
+
+image:
+  repository: europe-west3-docker.pkg.dev/prj-stg-pygeno-2be4/<service-name>/<service-name>
+  pullPolicy: IfNotPresent
+  tag: xxxx
+
+nameOverride: ""
+fullnameOverride: ""
+
+serviceAccount:
+  create: true
+  name: ""
+
+gcp:
+  projectId: xxxx
+  legacy: false
+
+podSecurityContext: {}
+  # fsGroup: 2000
+
+securityContext:
+  allowPrivilegeEscalation: false
+  # capabilities:
+  #   drop:
+  #   - ALL
+  # readOnlyRootFilesystem: true
+  # runAsNonRoot: true
+  # runAsUser: 1000
+
+service:
+  type: ClusterIP
+  ports:
+    - name: http2
+      protocol: TCP
+      port: 9090
+      targetPort: 9090
+    - name: http
+      protocol: TCP
+      port: 8080
+      targetPort: 8080
+
+ingress:
+  enabled: true
+  annotations:
+    ingress.kubernetes.io/ssl-redirect: "true"
+    kubernetes.io/tls-acme: "true"
+  className: kong
+  hosts:
+    - host: chart-example.local
+      paths:
+        - path: /
+          pathType: ImplementationSpecific
+  tls:
+    - secretName: chart-example-tls
+      hosts:
+        - chart-example.local
+
+resources:
+  requests:
+    memory: "128Mi"
+    cpu: "100m"
+  limits:
+    memory: "512Mi"
+    cpu: "100m"
+
+nodeSelector: {}
+
+tolerations: []
+
+affinity: {}
+#default values for the Horizontal pod Autoscaler
+HorizontalPodAutoscaler:
+  scaleUp:
+    value: 1
+    periodSeconds: 60
+  maxReplicas: 5
+  minReplicas: 2
+  scaleDown:
+    value: 1
+    periodSeconds: 60
+#default values for the Vertical Pod Autoscaler 
+VerticalPodAutoscaler:
+  enabled: true
+  minAllowed:
+    cpu: "250m"
+    memory: "512Mi"
+  maxAllowed:
+    cpu: "1"
+    memory: "1024Mi"

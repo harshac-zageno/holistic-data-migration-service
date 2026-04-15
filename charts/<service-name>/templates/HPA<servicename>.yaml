@@ -1,0 +1,38 @@
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata:
+  name: <service-name>
+spec:
+  scaleTargetRef:
+    kind: Deployment
+    name: <service-name>
+    apiVersion: apps/v1
+  minReplicas: {{ .Values.HorizontalPodAutoscaler.minReplicas }}
+  maxReplicas: {{ .Values.HorizontalPodAutoscaler.maxReplicas }}
+  metrics:
+    - type: Resource
+      resource:
+        name: memory
+        target:
+          type: Utilization
+          averageUtilization: 90
+    - type: Resource
+      resource:
+        name: cpu
+        target:
+          type: Utilization
+          averageUtilization: 90
+  behavior:
+    scaleDown:
+      stabilizationWindowSeconds: {{ .Values.HorizontalPodAutoscaler.scaleDown.periodSeconds }}
+      policies:
+        - type: Pods
+          value: {{ .Values.HorizontalPodAutoscaler.scaleDown.value }}
+          periodSeconds: {{ .Values.HorizontalPodAutoscaler.scaleDown.periodSeconds }}
+    scaleUp:
+      stabilizationWindowSeconds: {{ .Values.HorizontalPodAutoscaler.scaleUp.periodSeconds }}
+      policies:
+        - type: Pods
+          value: {{ .Values.HorizontalPodAutoscaler.scaleUp.value }}
+          periodSeconds: {{ .Values.HorizontalPodAutoscaler.scaleUp.periodSeconds }}
+      selectPolicy: Max

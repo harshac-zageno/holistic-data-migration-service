@@ -1,0 +1,169 @@
+name: Build and Push Image
+
+on:
+  push:
+    branches:
+      - development
+      - staging
+      - production
+    paths-ignore:
+      - 'charts/**'
+
+  pull_request:
+    types:
+      - labeled
+
+env:
+  image_name: <service-name>
+
+  EXAMPLE_VARIABLE: example-value
+
+jobs:
+
+  maven-build:
+    runs-on: self-hosted
+
+    container:
+      image: maven:latest
+
+    steps:
+      - 
+        uses: actions/checkout@v3
+
+      - 
+        uses: actions/setup-java@v3
+        with:
+          distribution: 'zulu'
+          java-version: '17'
+          cache: 'maven'
+
+      - 
+        name: Maven build
+        run: |
+          mvn clean install  -DskipTests=false \
+          -EXAMPLE_VARIABLE=${{ env.EXAMPLE_VARIABLE }}
+
+      - 
+        uses: actions/upload-artifact@v3
+        with:
+          name: application-jar
+          path: target/${{ env.image_name }}-0.0.1-SNAPSHOT.jar
+
+  build-and-push-to-development:
+    if: github.event.label.name == 'deploy-to-dev' || ( github.event_name == 'push' && github.ref_name == 'main' || github.ref_name == 'development')
+
+    needs:
+      - maven-build
+
+    runs-on: self-hosted
+
+    permissions:
+      id-token: 'write'
+      contents: 'read'
+
+    steps:
+      - 
+        uses: actions/checkout@v3
+
+      - 
+        uses: actions/download-artifact@v3
+        with:
+          name: application-jar
+          path: target/
+
+      - 
+        name: Navigate back to base directory
+        run: |
+          cd ..
+
+      -
+        uses: ZAGENO/infra-shared-workflows/build-and-push-image@main
+        with:
+          build_context: .
+          dockerfile_path: ./Dockerfile
+          environment: development
+          gar_host: us-west1-docker.pkg.dev
+          gar_project: prj-dev-pygeno-ca7b
+          gar_repository: ${{ env.image_name }}
+          gcp_workload_identity_provider: ${{ secrets.GCP_WORKLOAD_IDENTITY_PROVIDER }}
+          gcp_service_account: ${{ secrets.GCP_SERVICE_ACCOUNT }}
+          image_name: ${{ env.image_name }}
+
+  build-and-push-to-staging:
+    if: github.event.label.name == 'deploy-to-stg' || ( github.event_name == 'push' && github.ref_name == 'staging')
+
+    needs:
+      - maven-build
+
+    runs-on: self-hosted
+
+    permissions:
+      id-token: 'write'
+      contents: 'read'
+
+    steps:
+      - 
+        uses: actions/checkout@v3
+
+      - 
+        uses: actions/download-artifact@v3
+        with:
+          name: application-jar
+          path: target/
+
+      - 
+        name: Navigate back to base directory
+        run: cd ..
+
+      -
+        uses: ZAGENO/infra-shared-workflows/build-and-push-image@main
+        with:
+          build_context: .
+          dockerfile_path: ./Dockerfile
+          environment: staging
+          gar_host: us-west1-docker.pkg.dev
+          gar_project: prj-stg-pygeno-2be4
+          gar_repository: ${{ env.image_name }}
+          gcp_workload_identity_provider: ${{ secrets.GCP_WORKLOAD_IDENTITY_PROVIDER }}
+          gcp_service_account: ${{ secrets.GCP_SERVICE_ACCOUNT }}
+          image_name: ${{ env.image_name }}
+
+  build-and-push-to-prod:
+    if: github.event_name == 'push' && github.ref_name == 'production'
+
+    needs:
+      - maven-build
+
+    runs-on: self-hosted
+
+    permissions:
+      id-token: 'write'
+      contents: 'read'
+
+    steps:
+      - 
+        uses: actions/checkout@v3
+
+      - 
+        uses: actions/download-artifact@v3
+        with:
+          name: application-jar
+          path: target/
+
+      - 
+        name: Navigate back to base directory
+        run: cd ..
+
+      -
+        uses: ZAGENO/infra-shared-workflows/build-and-push-image@main
+        with:
+          build_context: .
+          dockerfile_path: ./Dockerfile
+          environment: production
+          gar_host: us-west1-docker.pkg.dev
+          gar_project: prj-prod-pygeno-cd81
+          gar_repository: ${{ env.image_name }}
+          gcp_workload_identity_provider: ${{ secrets.GCP_WORKLOAD_IDENTITY_PROVIDER }}
+          gcp_service_account: ${{ secrets.GCP_SERVICE_ACCOUNT }}
+          image_name: ${{ env.image_name }}
+

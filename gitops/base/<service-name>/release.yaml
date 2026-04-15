@@ -1,0 +1,30 @@
+apiVersion: helm.toolkit.fluxcd.io/v2beta1
+kind: HelmRelease
+metadata:
+  name: <service-name>
+spec:
+  releaseName: <service-name>
+  chart:
+    spec:
+      chart: ./charts/<service-name>
+      sourceRef:
+        kind: GitRepository
+        name: <service-name>
+      valuesFiles:
+      - ./charts/<service-name>/values.yaml
+      - ./charts/<service-name>/values-${cluster_environment}-${cluster_region}.yaml
+  interval: 5m
+  install:
+    remediation:
+      retries: 5
+    disableWait: true
+    disableWaitForJobs: true
+  upgrade:
+    remediation:
+      retries: 5
+    disableWait: true
+    disableWaitForJobs: true
+  values:
+    gcp:
+      serviceAccountName: <service-name>
+      projectId: ${project_id}

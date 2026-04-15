@@ -1,0 +1,13 @@
+name: Lint Helm Charts
+
+on:
+  pull_request:
+    paths:
+      - 'charts/**'
+
+jobs:
+  lint:
+    runs-on: self-hosted
+    steps:
+      - 
+        uses: ZAGENO/infra-shared-workflows/lint-helm-chart@main

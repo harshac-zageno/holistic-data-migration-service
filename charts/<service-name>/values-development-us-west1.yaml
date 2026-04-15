@@ -1,0 +1,77 @@
+env:
+- name: EXAMPLE_DB_USERNAME
+  value: "example_user"
+- name: EXAMPLE_DB_PASSWORD
+  valueFrom:
+    secretKeyRef:
+      name: <service-name>
+      key: EXAMPLE_DB_PASSWORD_KEY
+- name: DD_AGENT_HOST
+  valueFrom:
+    fieldRef:
+      fieldPath: status.hostIP
+- name: DD_SERVICE
+  valueFrom:
+    fieldRef:
+      fieldPath: metadata.labels['tags.datadoghq.com/service']
+- name: DD_VERSION
+  valueFrom:
+    fieldRef:
+      fieldPath: metadata.labels['tags.datadoghq.com/version']
+- name: DD_TRACE_STARTUP_LOGS
+  value: "false"
+- name: DD_TRACE_DEBUG
+  value: "false"
+- name: DD_ENV
+  valueFrom:
+    fieldRef:
+      apiVersion: v1
+      fieldPath: metadata.labels['tags.datadoghq.com/env']
+- name: DD_LOGS_INJECTION
+  value: "true"
+ingress:
+  hosts:
+    - host: development-<service-name>.zageno.de
+      paths:
+        - path: /
+          pathType: ImplementationSpecific
+  tls:
+    - secretName: <service-name>-tls
+      hosts:
+        - development-<service-name>.zageno.de
+
+gcp:
+  projectId: "prj-dev-pygeno-ca7b"
+
+site_country: us
+
+HorizontalPodAutoscaler:
+  scaleUp:
+    value: 1
+    periodSeconds: 60
+  maxReplicas: 6
+  minReplicas: 2
+  scaleDown:
+    value: 1
+    periodSeconds: 60
+
+VerticalPodAutoscaler:
+  enabled: true
+  minAllowed:
+    cpu: "50m"
+    memory: "256Mi"
+  maxAllowed:
+    cpu: "1"
+    memory: "2048Mi"
+
+postgres:
+  dbm:
+    enabled: false
+  enabled: true
+
+mongodb:
+  enabled: true
+  storage: "50G"
+  horizon0: "<service-name>-mongodb-0.development.zageno.com:27017"
+  horizon1: "<service-name>-mongodb-1.development.zageno.com:27017"
+  horizon2: "<service-name>-mongodb-2.development.zageno.com:27017"
