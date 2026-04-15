@@ -28,10 +28,10 @@ jobs:
 
     steps:
       - 
-        uses: actions/checkout@v3
+        uses: actions/checkout@v6
 
       - 
-        uses: actions/setup-java@v3
+        uses: actions/setup-java@v5
         with:
           distribution: 'zulu'
           java-version: '17'
@@ -44,7 +44,7 @@ jobs:
           -EXAMPLE_VARIABLE=${{ env.EXAMPLE_VARIABLE }}
 
       - 
-        uses: actions/upload-artifact@v3
+        uses: actions/upload-artifact@v7
         with:
           name: application-jar
           path: target/${{ env.image_name }}-0.0.1-SNAPSHOT.jar
@@ -63,10 +63,10 @@ jobs:
 
     steps:
       - 
-        uses: actions/checkout@v3
+        uses: actions/checkout@v6
 
       - 
-        uses: actions/download-artifact@v3
+        uses: actions/download-artifact@v8
         with:
           name: application-jar
           path: target/
@@ -103,10 +103,10 @@ jobs:
 
     steps:
       - 
-        uses: actions/checkout@v3
+        uses: actions/checkout@v6
 
       - 
-        uses: actions/download-artifact@v3
+        uses: actions/download-artifact@v8
         with:
           name: application-jar
           path: target/
@@ -142,10 +142,10 @@ jobs:
 
     steps:
       - 
-        uses: actions/checkout@v3
+        uses: actions/checkout@v6
 
       - 
-        uses: actions/download-artifact@v3
+        uses: actions/download-artifact@v8
         with:
           name: application-jar
           path: target/
